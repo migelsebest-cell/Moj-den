@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111827">
+<meta name="description" content="Osobný pracovný výkaz a plánovač">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Môj deň</title>
+<style>
+:root{--bg:#f3f5f8;--card:#fff;--ink:#172033;--muted:#6b7280;--line:#e6e9ef;--accent:#2563eb;--accent2:#dbeafe;--green:#15803d;--shadow:0 8px 26px rgba(20,32,55,.07)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{background:#111827;color:white;padding:22px 18px 26px;border-radius:0 0 24px 24px}
+.top{display:flex;justify-content:space-between;align-items:center;max-width:760px;margin:auto}.brand{font-weight:800;letter-spacing:.11em;font-size:13px}.today{max-width:760px;margin:22px auto 0}.today .date{font-size:25px;font-weight:750;letter-spacing:-.03em}.today .name{color:#cbd5e1;margin-top:3px}
+main{max-width:760px;margin:18px auto;padding:0 14px 100px}.section-title{font-size:12px;font-weight:800;letter-spacing:.12em;color:var(--muted);margin:22px 4px 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px;box-shadow:var(--shadow)}
+.timegrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field label{display:block;color:var(--muted);font-size:12px;margin-bottom:7px}.field input,.field textarea,.field select{width:100%;border:1px solid var(--line);border-radius:11px;padding:12px;font:inherit;background:#fff;color:var(--ink);min-width:0}
+input[type=time],input[type=date],input[type=number]{font-weight:650;font-size:17px}
+.full{grid-column:1/-1}.summary{display:flex;align-items:center;justify-content:space-between;background:#f8fafc;border-radius:13px;padding:13px;margin-top:13px}.summary strong{font-size:24px;color:var(--accent)}
+button{border:0;border-radius:12px;padding:12px 15px;font:700 14px system-ui;cursor:pointer;background:var(--accent);color:white}
+button.secondary{background:#eef2f7;color:#273449}button.ghost{background:transparent;color:var(--accent);padding:8px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}.task{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}.task:last-child{border:0}.task input{margin-top:4px}.task.done span{text-decoration:line-through;color:var(--muted)}
+.tabs{position:fixed;bottom:0;left:0;right:0;background:rgba(255,255,255,.96);backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;justify-content:center;gap:8px;padding:10px max(12px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom));z-index:5}
+.tabs button{background:transparent;color:var(--muted);flex:1;max-width:180px;padding:8px 5px;font-size:12px}.tabs button.active{background:var(--accent2);color:var(--accent)}
+.panel{display:none}.panel.active{display:block}.muted{color:var(--muted)}.small{font-size:12px}.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.statgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.stat{background:#f8fafc;padding:14px;border-radius:14px}.stat b{font-size:23px;display:block;margin-top:4px}
+.entry{padding:13px 0;border-bottom:1px solid var(--line)}.entry:last-child{border:0}.entry b{font-size:15px}
+.photo-preview{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.photo-preview img{width:78px;height:78px;object-fit:cover;border-radius:10px}
+.notice{background:#eff6ff;color:#1e40af;border-radius:12px;padding:12px;font-size:13px;margin-bottom:12px}
+@media(min-width:600px){main{padding-left:20px;padding-right:20px}.timegrid{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<header><div class="top"><div class="brand">MÔJ DEŇ <span style="color:#93c5fd">/ OSOBNÝ PREHĽAD</span></div><button class="secondary" id="settingsBtn">⚙</button></div>
+<div class="today"><div class="date" id="dateHeading">Dnes</div><div class="name" id="nameDay">Osobný pracovný a domáci plánovač</div></div></header>
+<main>
+<div class="notice">Údaje sa ukladajú v tomto zariadení. Pravidelne si vytvor zálohu cez Nastavenia.</div>
+<section id="home" class="panel active">
+<div class="section-title">PRACOVNÝ VÝKAZ</div>
+<div class="card">
+<div class="timegrid">
+<div class="field"><label for="start">Začiatok práce</label><input id="start" type="time" value="06:00"></div>
+<div class="field"><label for="end">Koniec práce</label><input id="end" type="time"></div>
+<div class="field"><label for="break">Prestávka (min)</label><input id="break" type="number" min="0" step="5" placeholder="napr. 30"></div>
+<div class="field full"><label for="worknote">Čo som dnes robil / projekt</label><textarea id="worknote" rows="2" placeholder="Názov projektu, vykonaná práca..."></textarea></div>
+<div class="field full"><label for="photos">Fotografie projektu</label><input id="photos" type="file" accept="image/*" multiple><div class="photo-preview" id="photoPreview"></div></div>
+</div>
+<div class="summary"><div><div class="muted small">Čistý pracovný čas</div><div class="small muted" id="gross">Doplň koniec zmeny</div></div><strong id="hours">-- h</strong></div>
+<div class="actions"><button id="saveWork">Uložiť pracovný deň</button><button class="secondary" id="clearWork">Vymazať polia</button></div>
+</div>
+<div class="section-title">DNEŠNÝ PROGRAM</div>
+<div class="card">
+<div class="field"><label for="taskInput">Nová úloha alebo plán</label><input id="taskInput" placeholder="Napr. nákup po práci, krúžok detí..."></div>
+<div class="actions"><button id="addTask">+ Pridať úlohu</button></div>
+<div id="tasks"></div>
+</div>
+<div class="section-title">RÝCHLY PREHĽAD</div>
+<div class="statgrid">
+<div class="stat"><span class="muted small">Tento týždeň</span><b id="weekHours">0 h</b><span class="muted small">odpracované</span></div>
+<div class="stat"><span class="muted small">Tento mesiac</span><b id="monthHours">0 h</b><span class="muted small">odpracované</span></div>
+</div>
+</section>
+<section id="stats" class="panel">
+<div class="section-title">PREHĽAD PRACOVNÉHO ČASU</div>
+<div class="card"><div class="row"><b>Týždenný súhrn</b><span class="muted small" id="weekRange"></span></div><div class="statgrid" style="margin-top:12px"><div class="stat"><span class="muted small">Hodiny</span><b id="weekTotal">0 h</b></div><div class="stat"><span class="muted small">Pracovné dni</span><b id="weekDays">0</b></div></div></div>
+<div class="card"><div class="row"><b>Mesačný súhrn</b><span class="muted small" id="monthLabel"></span></div><div class="statgrid" style="margin-top:12px"><div class="stat"><span class="muted small">Hodiny</span><b id="monthTotal">0 h</b></div><div class="stat"><span class="muted small">Pracovné dni</span><b id="monthDays">0</b></div></div></div>
+<div class="section-title">POSLEDNÉ ZÁZNAMY</div><div class="card" id="history"><span class="muted">Zatiaľ bez záznamov.</span></div>
+</section>
+<section id="calendar" class="panel">
+<div class="section-title">KALENDÁR A PLÁNY</div><div class="card">
+<div class="field"><label for="planDate">Dátum</label><input type="date" id="planDate"></div>
+<div class="field" style="margin-top:12px"><label for="planText">Plán / udalosť</label><textarea id="planText" rows="3" placeholder="Čo máš v pláne?"></textarea></div>
+<div class="actions"><button id="savePlan">Uložiť plán</button></div>
+</div><div class="card" id="plans"><span class="muted">Zatiaľ nemáš uložené plány.</span></div>
+</section>
+<section id="settings" class="panel">
+<div class="section-title">NASTAVENIA A ZÁLOHA</div><div class="card">
+<div class="field"><label for="reminderTime">Večerná pripomienka</label><input type="time" id="reminderTime" value="20:00"></div>
+<div class="actions"><button id="enableReminder">Povoliť upozornenia</button></div>
+<p class="muted small">Upozornenie v prehliadači je podporované podľa oprávnení zariadenia. Spoľahlivé upozornenie aj pri úplne zatvorenej aplikácii vyžaduje samostatnú službu push alebo systémovú pripomienku.</p>
+<hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+<div class="actions"><button class="secondary" id="exportData">Exportovať zálohu</button><button class="secondary" id="importBtn">Importovať zálohu</button><input id="importFile" type="file" accept="application/json" hidden></div>
+<p class="muted small">Fotografie sa ukladajú v zariadení spolu s denným záznamom. Záloha JSON obsahuje aj uložené fotografie.</p>
+</div></section>
+</main>
+<nav class="tabs"><button class="active" data-tab="home">⌂<br>Prehľad</button><button data-tab="stats">▥<br>Štatistiky</button><button data-tab="calendar">▦<br>Kalendár</button></nav>
+<script>
+const $=id=>document.getElementById(id);
+const KEY='mojDenDataV1';
+let data=JSON.parse(localStorage.getItem(KEY)||'{"days":{},"plans":{},"tasks":{}}');
+const pad=n=>String(n).padStart(2,'0'), iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const today=iso(new Date()); $('planDate').value=today;
+const months=['januára','februára','marca','apríla','mája','júna','júla','augusta','septembra','októbra','novembra','decembra'];
+const weekdays=['nedeľa','pondelok','utorok','streda','štvrtok','piatok','sobota'];
+const nameDays={'12-18':'Sláva'};
+function save(){localStorage.setItem(KEY,JSON.stringify(data));renderStats();renderHistory();renderPlans();renderTasks();}
+function dateLabel(s){let d=new Date(s+'T12:00:00');return `${weekdays[d.getDay()]}, ${d.getDate()}. ${months[d.getMonth()]} ${d.getFullYear()}`}
+$('dateHeading').textContent=dateLabel(today).replace(/^./,c=>c.toUpperCase());
+$('nameDay').textContent='Meniny má '+(nameDays[today.slice(5)]||'—');
+function duration(day){if(!day||!day.start||!day.end)return 0;let [sh,sm]=day.start.split(':').map(Number),[eh,em]=day.end.split(':').map(Number);let mins=eh*60+em-(sh*60+sm);if(mins<0)mins+=1440;return Math.max(0,mins-(Number(day.break)||0));}
+function fmt(m){return (m/60).toLocaleString('sk-SK',{maximumFractionDigits:2})+' h'}
+function loadDay(){let d=data.days[today]||{};$('start').value=d.start||'06:00';$('end').value=d.end||'';$('break').value=d.break??'';$('worknote').value=d.note||'';renderPhotos(d.photos||[]);calc();}
+function calc(){let d={start:$('start').value,end:$('end').value,break:$('break').value};let m=duration(d);$('hours').textContent=d.end?fmt(m):'-- h';$('gross').textContent=d.end?`Po odpočítaní prestávky ${Number(d.break)||0} min`:'Doplň koniec zmeny';}
+['start','end','break'].forEach(id=>$(id).addEventListener('input',calc));
+let pendingPhotos=[];
+$('photos').addEventListener('change',async e=>{pendingPhotos=[];for(let f of e.target.files){pendingPhotos.push(await new Promise(res=>{let r=new FileReader();r.onload=()=>res(r.result);r.readAsDataURL(f)}));}renderPhotos(pendingPhotos);});
+function renderPhotos(arr){$('photoPreview').innerHTML='';arr.forEach(src=>{let im=document.createElement('img');im.src=src;$('photoPreview').append(im)});}
+$('saveWork').onclick=()=>{let old=data.days[today]||{};data.days[today]={start:$('start').value,end:$('end').value,break:Number($('break').value)||0,note:$('worknote').value,photos:pendingPhotos.length?pendingPhotos:(old.photos||[])};save();alert('Pracovný záznam bol uložený.');};
+$('clearWork').onclick=()=>{if(confirm('Vymazať neuložené polia?')){$('end').value='';$('break').value='';$('worknote').value='';$('photos').value='';pendingPhotos=[];renderPhotos([]);calc();}};
+$('addTask').onclick=()=>{let v=$('taskInput').value.trim();if(!v)return;data.tasks[today]=data.tasks[today]||[];data.tasks[today].push({text:v,done:false});$('taskInput').value='';save();};
+function renderTasks(){let arr=data.tasks[today]||[];$('tasks').innerHTML=arr.length?'':'<p class="muted small">Na dnes zatiaľ nemáš pridané úlohy.</p>';arr.forEach((t,i)=>{let div=document.createElement('div');div.className='task'+(t.done?' done':'');let cb=document.createElement('input');cb.type='checkbox';cb.checked=t.done;cb.onchange=()=>{t.done=cb.checked;save()};let sp=document.createElement('span');sp.textContent=t.text;let del=document.createElement('button');del.className='ghost';del.textContent='✕';del.onclick=()=>{arr.splice(i,1);save()};div.append(cb,sp,del);$('tasks').append(div);});}
+function weekStart(d){let x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-(x.getDay()+6)%7);return x;}
+function totals(filter){let vals=Object.entries(data.days).filter(([k,v])=>filter(k)&&duration(v)>0);return {mins:vals.reduce((s,[k,v])=>s+duration(v),0),days:vals.length};}
+function renderStats(){let ws=weekStart(new Date());let we=new Date(ws);we.setDate(we.getDate()+6);let w=totals(k=>k>=iso(ws)&&k<=iso(we));let month=today.slice(0,7),m=totals(k=>k.startsWith(month));$('weekHours').textContent=fmt(w.mins);$('monthHours').textContent=fmt(m.mins);$('weekTotal').textContent=fmt(w.mins);$('weekDays').textContent=w.days;$('monthTotal').textContent=fmt(m.mins);$('monthDays').textContent=m.days;$('weekRange').textContent=iso(ws)+' – '+iso(we);$('monthLabel').textContent=new Date().toLocaleDateString('sk-SK',{month:'long',year:'numeric'});}
+function renderHistory(){let entries=Object.entries(data.days).sort((a,b)=>b[0].localeCompare(a[0])).slice(0,12);$('history').innerHTML=entries.length?'':'<span class="muted">Zatiaľ bez záznamov.</span>';entries.forEach(([k,v])=>{let d=document.createElement('div');d.className='entry';let b=document.createElement('b');b.textContent=dateLabel(k);let p=document.createElement('div');p.className='muted small';p.textContent=`${v.start||'—'} – ${v.end||'—'} · prestávka ${v.break||0} min · ${fmt(duration(v))}`;let n=document.createElement('div');n.textContent=v.note||'';d.append(b,p,n);$('history').append(d)});}
+$('savePlan').onclick=()=>{let d=$('planDate').value,v=$('planText').value.trim();if(!d||!v)return alert('Vyplň dátum a plán.');data.plans[d]=v;$('planText').value='';save();};
+function renderPlans(){let entries=Object.entries(data.plans).sort((a,b)=>a[0].localeCompare(b[0]));$('plans').innerHTML=entries.length?'':'<span class="muted">Zatiaľ nemáš uložené plány.</span>';entries.forEach(([k,v])=>{let div=document.createElement('div');div.className='entry';let b=document.createElement('b');b.textContent=dateLabel(k);let p=document.createElement('div');p.textContent=v;let del=document.createElement('button');del.className='ghost';del.textContent='Odstrániť';del.onclick=()=>{delete data.plans[k];save()};div.append(b,p,del);$('plans').append(div)});}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('active',x.id===b.dataset.tab));});
+$('settingsBtn').onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('active',x.id==='settings'));};
+$('enableReminder').onclick=async()=>{if(!('Notification'in window))return alert('Tento prehliadač nepodporuje upozornenia.');let p=await Notification.requestPermission();if(p==='granted'){let t=$('reminderTime').value;localStorage.setItem('mojDenReminder',t);alert('Upozornenia povolené. Pripomienka sa zobrazí, keď bude aplikácia otvorená. Pre upozornenie pri zatvorenej aplikácii je potrebná ďalšia systémová/push integrácia.');}else alert('Povolenie upozornení nebolo udelené.');};
+$('exportData').onclick=()=>{let blob=new Blob([JSON.stringify(data)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='moj-den-zaloha.json';a.click();URL.revokeObjectURL(a.href);};
+$('importBtn').onclick=()=>$('importFile').click();
+$('importFile').onchange=async e=>{try{let obj=JSON.parse(await e.target.files[0].text());if(!obj.days||!obj.plans)throw 0;data=obj;save();loadDay();alert('Záloha bola importovaná.')}catch{alert('Súbor zálohy nie je platný.')}};
+if('serviceWorker'in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+loadDay();save();
+</script>
+</body></html>
